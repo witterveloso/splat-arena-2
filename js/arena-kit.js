@@ -1,6 +1,8 @@
 // Construção procedural em metros. A geometria estática de cada material é
 // enviada à GPU em um só lote, inclusive as cores e o sombreado dos objetos.
 import * as THREE from './vendor/three.module.min.js';
+import { measuredSurface } from './surfaces.js';
+export { preloadMaterials } from './surfaces.js';
 
 export function rng(seed) {
   return () => {
@@ -138,8 +140,45 @@ function paintDrop() {
   return texture(g);
 }
 
+// Faixas serigrafadas no metal do tambor, com pingos secos e escorridos.
+function paintStreaks() {
+  const g=canvas(768,320), r=rng(41);
+  for (const [x,y] of [[.1,.12],[.49,.16],[.69,.75],[.92,.94],[.25,.69]]) {
+    g.beginPath();
+    g.fillStyle='#fff';
+    for (let j=0; j<70; j++) {
+      const a=j*.09, rad=34+r()*20;
+      g.lineTo(x*768+Math.cos(a)*rad,y*320+Math.sin(a)*rad);
+    }
+    g.fill();
+    for (let j=0; j<95; j++) {
+      const cx=x*768+(r()-.5)*216, cy=y*320+(r()-.5)*216;
+      const drop=1+r()**3*5;
+      if (j%23===0) g.fillRect(cx-drop,cy-56,2*drop,56);
+      g.beginPath();
+      g.arc(cx,cy,drop,0,2*Math.PI);
+      g.fill();
+    }
+  }
+  return texture(g);
+}
+
+function stencil() {
+  const g=canvas(512,288);
+  g.fillStyle='#ffffffef';
+  g.font='bold 56px monospace';
+  g.fillText('SAPU 812643 7', 0,52);
+  g.fillText('42G1', 0,114);
+  g.font='bold 28px monospace';
+  for (const [i,label] of ['MAX.GROSS  30480 KG','TARE        3800 KG','NET        26680 KG','CU.CAP.     67.7 M³'].entries()) {
+    g.fillText(label,0,166+i*34);
+  }
+  return texture(g);
+}
+
 function labelTexture(label,bgColor) {
-  const g = canvas(512,160), rnd = rng(18);
+  const g = canvas(1024,320), rnd = rng(18);
+  g.scale(2,2);
   g.fillStyle = '#' + new THREE.Color(bgColor).getHexString();
   g.fillRect(0,0,512,160);
   const logo = label === 'SPLAT ARENA';
@@ -165,7 +204,7 @@ function labelTexture(label,bgColor) {
     }
   }
   g.textBaseline='middle';
-  g.font = logo ? 'italic 1000 74px Arial, sans-serif' : 'bold 84px "Bebas Neue", sans-serif';
+  g.font = logo ? 'italic 900 74px Montserrat, Arial, sans-serif' : 'bold 84px "Bebas Neue", sans-serif';
   g.translate(256,89);
   g.transform(1,-.06,-.14,1,0,0);
   const w = g.measureText(label).width;
@@ -181,43 +220,49 @@ function labelTexture(label,bgColor) {
   } else g.fillText(label,-w/2,0);
   g.resetTransform();
   grain(g,rnd,80,.055);
-  return texture(g);
-}
-
-// Sombra de contato suave, também disponível quando o celular não usa shadow map.
-function contactTexture() {
-  const g = canvas(128);
-  g.filter='blur(8px)';
-  g.fillStyle='#080e20';
-  g.fillRect(14,14,100,100);
+  // Borda de chapa pintada e pequenos rebites de apoio.
+  g.strokeStyle='#0007';
+  g.lineWidth=9;
+  g.strokeRect(0,0,1024,320);
+  for (const x of [17,1007]) for (const y of [17,303]) {
+    g.fillStyle='#141721';
+    g.beginPath(); g.arc(x,y+1,8,0,2*Math.PI); g.fill();
+    g.fillStyle='#d8e0e2';
+    g.beginPath(); g.arc(x,y-1,5,0,2*Math.PI); g.fill();
+  }
   return texture(g);
 }
 
 const PAINT = [0xff007a,0xffc300,0x00d4ff,0x7cff00,0xff6a00];
-const TILE = { steel: 2, wood: 1.5, brick: 2.3, grass: 5, concrete: 4, asphalt: 6, sand: 6, rock: 4 };
+const TILE = { steel: 3.8, wood: 2, brick: 3.5, grass: 4, concrete: 4, asphalt: 4.8,
+  sand: 4.5, rock: 3.8, floor: 7, fabric: 1, rust: 2.3, plaster: 5 };
 
 export function createKit(group,low,seed) {
   const rand = rng(seed), batches = new Map(), solids = [];
   const paintRand = rng(85);
   function batch(key, makeMap) {
     if (batches.has(key)) return batches.get(key);
-    const map = makeMap ? makeMap()
+    const pbr = measuredSurface(key,low);
+    const map = pbr ? pbr.map : makeMap ? makeMap()
       : key==='flat' || key==='light' ? null : surface(key,low);
-    const basic = key==='light' || key==='contact';
+    const basic = key==='light';
     const mat = basic
       ? new THREE.MeshBasicMaterial({ map, vertexColors:true })
-      : new THREE.MeshStandardMaterial({
+      : pbr || new THREE.MeshStandardMaterial({
         map, vertexColors:true,
         metalness:key==='steel' ? .23 : .025,
         roughness: ['glass','fabric'].includes(key) ? .24 : .77
       });
-    if (key==='contact') {
-      mat.transparent = true;
-      mat.opacity = low ? .62 : .48;
-      mat.depthWrite = false;
+    if (key==='stencil') mat.alphaTest = .45;
+    if (key==='splash' || key==='streaks') {
+      mat.alphaTest = .4;
+      mat.roughness = .42;
+      mat.bumpMap = map;
+      mat.bumpScale = .015;
     }
-    if (key==='splash') mat.alphaTest = .4;
-    if (!low && ['brick','wood','steel','asphalt'].includes(key)) {
+    if (key==='glass') { mat.metalness=.48; mat.roughness=.14; }
+    if (key==='leaf') mat.side=THREE.DoubleSide;
+    if (!pbr && !low && ['brick','wood','steel','asphalt'].includes(key)) {
       mat.bumpMap = map;
       mat.bumpScale = key==='asphalt' ? .012 : .022;
     }
@@ -252,15 +297,27 @@ export function createKit(group,low,seed) {
 
   function solid(x,z,w,d,h,y0=0) {
     solids.push({x,z,w,d,h,y0});
-    if (y0<.1) append(plane,x,.012,z,w*1.26+.48,d*1.26+.48,1,0xffffff,'contact',[-Math.PI/2,0,0],0,contactTexture);
   }
   function box(x,y,z,w,h,d,color,kind='concrete',collide=true,rot) {
+    // Separar a laje e o reboco do concreto estrutural.
+    if (kind==='concrete' && group.name==='arena-galpao' && y<0) kind='floor';
+    if (kind==='concrete' && h>=3 && Math.min(w,d)>3 &&
+        ['arena-favela','arena-cidade'].includes(group.name)) kind='plaster';
     append(cube,x,y,z,w,h,d,color,kind,rot,TILE[kind]);
     if (collide) solid(x,z,w,d,h,Math.max(0,y-h/2));
   }
   function cyl(x,y,z,rt,rb,h,color,kind='concrete',collide=true,rot) {
     const r = Math.max(rt,rb);
-    const geo = new THREE.CylinderGeometry(rt/r,rb/r,1,low ? 10 : 16);
+    const sides = r<.12 ? 8 : low ? 12 : r>.4 ? 28 : 16;
+    const geo = new THREE.CylinderGeometry(rt/r,rb/r,1,sides);
+    // A largura do manto é a circunferência. Repetições inteiras fecham a costura.
+    if (TILE[kind]) {
+      const uv=geo.attributes.uv;
+      const turns=Math.max(1,Math.round(Math.PI*(rt+rb)/TILE[kind]));
+      for (let i=0; i<uv.count; i++) if (Math.abs(geo.attributes.normal.getY(i))<.999) {
+        uv.setXY(i,uv.getX(i)*turns,uv.getY(i)*h/TILE[kind]);
+      }
+    }
     append(geo,x,y,z,r,h,r,color,kind,rot);
     if (collide) solid(x,z,2*r,2*r,h,Math.max(0,y-h/2));
   }
@@ -278,14 +335,24 @@ export function createKit(group,low,seed) {
     const color = tint ?? PAINT[Math.floor(paintRand()*PAINT.length)];
     append(plane,x,y,z,size,size,1,color,'splash',[floor ? -Math.PI/2 : 0,ry,paintRand()*.4-.2],0,paintDrop);
   }
+  // Uma única camada por tambor. A tinta acompanha a curvatura mesmo de perto.
+  const sides = low ? 12 : 28;
+  const paintSleeve = new THREE.CylinderGeometry(1,1,1,sides,1,true);
   function barrel(x,z,color) {
     cyl(x,.6,z,.46,.46,1.2,color,'steel');
-    for (const y of (low ? [.37,.83] : [.035,.37,.83,1.17])) cyl(x,y,z,.485,.485,.053,0x33383e,'steel',false);
-    if (!low) {
-      cyl(x,1.21,z,.42,.42,.025,0x888d91,'steel',false);
-      cyl(x+.26,1.233,z,.055,.055,.04,0x363737,'steel',false);
+    for (const y of (low ? [.37,.83] : [.026,.37,.83,1.184])) {
+      cyl(x,y,z,.478,.478,.035,0x303138,'steel',false);
+      if (!low) cyl(x,y+.018,z,.479,.479,.011,0x899198,'steel',false);
     }
-    cyl(x,.6,z,.465,.465,.16,0xf3f1dc,'steel',false);
+    if (!low) {
+      cyl(x,1.202,z,.42,.42,.01,0x888d91,'steel',false);
+      cyl(x+.26,1.216,z,.064,.064,.025,0x363737,'steel',false);
+      cyl(x+.26,1.227,z,.048,.048,.012,0xbdc1b5,'steel',false);
+    }
+    cyl(x,.6,z,.463,.463,.125,0xf3f1dc,'steel',false);
+    const paint = color===0xffba11 ? 0xff007a : 0xffc300;
+    append(paintSleeve,x,.6,z,.465,1.17,.465,paint,'streaks',
+      [0,Math.floor(paintRand()*sides)*2*Math.PI/sides,0],0,paintStreaks);
   }
   function crate(x,z,s=1.6) {
     box(x,s/2,z,s,s,s,0xba8048,'wood');
@@ -307,9 +374,9 @@ export function createKit(group,low,seed) {
     if (!backdrop) solid(x,z,w,d,stack*3);
     for (let row=0; row<stack; row++) {
       const base = row*3;
-      const steel = (u,y,v,l,h,t,c) => {
+      const steel = (u,y,v,l,h,t,c,material='steel') => {
         const [a,b] = alongX ? [u,v] : [v,u];
-        box(x+a,base+y,z+b,alongX?l:t,h,alongX?t:l,c,'steel',false);
+        box(x+a,base+y,z+b,alongX?l:t,h,alongX?t:l,c,material,false);
       };
       const coat = row ? 0x345476 : color;
       if (low && backdrop) {
@@ -323,11 +390,32 @@ export function createKit(group,low,seed) {
         for (let i=0; i<19; i+=low ? 2 : 1) steel((i-9)*.46,1.5,a*1.466,.19,2.76,.07,coat);
         for (const y of [.09,2.91]) steel(0,y,a*1.45,9,.18,.12,edge);
         for (const v of [-1.43,1.43]) steel(a*4.4,1.5,v,.2,3,.15,edge);
-        for (const v of (low ? [-.78,.78] : [-1,-.35,.35,1])) {
-          steel(a*4.46,1.5,v,.08,2.82,.068,0xb1b4b6);
-          steel(a*4.505,.97,v,.055,.08,.32,0x53555b);
+        const front = (distance,v) => alongX ? [x+a*distance,z-a*v] : [x+a*v,z+a*distance];
+        steel(a*4.445,1.5,0,.03,2.94,.04,0x20222a);
+        if (!low && !backdrop) {
+          // Travessas das folhas, vedações e dobradiças laterais.
+          for (const y of [.075,2.925]) steel(a*4.45,y,0,.09,.15,2.9,edge);
+          for (const side of [-1,1]) {
+            for (const y of [.4,1.21,1.92,2.6]) {
+              steel(a*4.454,y,side*1.34,.066,.121,.28,0x898375,'rust');
+            }
+            for (const y of [.6,1.52,2.4]) steel(a*4.436,y,side*.72,.018,.034,1.35,edge);
+          }
+          const [sx,sz]=front(4.451,.65);
+          const angle = (alongX ? Math.PI/2 : 0)+(a<0 ? Math.PI : 0);
+          append(plane,sx,base+2.01,sz,.68,.53,1,0xf4f3df,'stencil',[0,angle,0],0,stencil);
         }
-        steel(a*4.46,1.5,0,.075,2.94,.043,edge);
+        for (const v of (low || backdrop ? [-.78,.78] : [-1.09,-.224,.224,1.09])) {
+          const [rx,rz]=front(4.48,v);
+          if (low || backdrop) steel(a*4.46,1.5,v,.08,2.82,.068,0xb1b4b6);
+          else {
+            cyl(rx,base+1.5,rz,.029,.029,2.83,0xbbbdbe,'steel',false);
+            for (const y of [.24,.85,1.88,2.76]) steel(a*4.47,y,v,.13,.084,.094,0x474952);
+          }
+          const handle = v-Math.sign(v)*.12;
+          steel(a*4.513,.97,handle,.055,.07,.31,0x53555b);
+          steel(a*4.53,.97,handle,.037,.038,.28,0xb5b6ad);
+        }
         const ry = (alongX ? 0 : Math.PI/2) + (a>0 ? 0 : Math.PI);
         const face = v => alongX ? [x+v*a,z+1.525*a] : [x+1.525*a,z-v*a];
         const [sx,sz] = face(-.45);
@@ -346,13 +434,13 @@ export function createKit(group,low,seed) {
       ]) geo.setAttribute(name,new THREE.Float32BufferAttribute(values,size));
       geo.setIndex(b.indices);
       const mesh = new THREE.Mesh(geo,b.mat);
-      const decal = key==='contact' || key==='splash' || key.startsWith('sign');
+      const decal = ['splash','streaks','stencil'].includes(key) || key.startsWith('sign');
       mesh.castShadow = !low && !decal && key!=='light';
-      mesh.receiveShadow = !low && key!=='contact';
+      mesh.receiveShadow = !low;
       group.add(mesh);
     }
     batches.clear();
   }
 
-  return {box,cyl,beam,solid,barrel,crate,container,sign,splash,rand,solids,flush};
+  return {box,cyl,beam,solid,barrel,crate,container,sign,splash,rand,solids,flush,group,low,append};
 }

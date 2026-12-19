@@ -3,6 +3,8 @@ import {audio,sound} from './audio.js';
 import {controls} from './controls.js';
 import {CHARACTERS} from './uniforms.js';
 import {preloadAthletes} from './athletes.js';
+import {preloadMaterials} from './arena-kit.js';
+import {preloadLighting} from './light.js';
 import {match,preview,makeRenderer} from './render.js';
 
 const $ = id => document.getElementById(id);
@@ -74,14 +76,19 @@ function report(message,error) {
   $('error').textContent = message;
   $('error').hidden = false;
 }
-async function prepare(fn) {
+async function prepare(fn,arena) {
   if (busy) return;
   busy = true;
   $('error').hidden = true;
   $('wait').hidden = false;
   try {
     renderer ??= makeRenderer($('game'));
-    await Promise.all([preloadAthletes(),document.fonts.ready,new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))]);
+    await Promise.all([
+      preloadAthletes(), document.fonts.ready,
+      preloadLighting(renderer,arena),
+      arena && preloadMaterials(renderer,options.quality==='low',arena),
+      new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+    ]);
     fn();
   } catch (e) {
     if (fitting) { fitting.dispose(); fitting = null; }
@@ -134,6 +141,7 @@ $('choose').onclick = () => choose('character',selection);
 $('character').onclick = () => prepare(()=>{
   show('roster','Personagem');
   fitting = preview(renderer,$('preview'));
+  $('zoom').onclick = () => fitting.zoom();
   showAthlete(options.character);
 });
 $('difficulty').onclick = () => {highlight('levels',options.difficulty); show('levels','Dificuldade');};
@@ -218,7 +226,7 @@ function start() {
     session.draw(0);
     last = performance.now();
     running = true;
-  });
+  },options.arena);
 }
 function pause() {
   if (!running) return;

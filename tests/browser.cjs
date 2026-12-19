@@ -11,7 +11,7 @@ async function test(browser, mobile) {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',msg=>{ if (msg.type()==='error') errors.push(msg.text()); });
   page.on('response',r=>{ if (r.status()>=400) errors.push(r.url()); });
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(120000);
   const press = selector => mobile ? page.tap(selector) : page.click(selector);
   await page.goto(url);
   const names = await page.locator('#arenas button').evaluateAll(els=>els.map(el=>el.dataset.key));
@@ -41,6 +41,8 @@ async function test(browser, mobile) {
   }
   await press('#character');
   await press('[data-key=luna]');
+  await press('#zoom');
+  assert.equal(await page.locator('#zoom').textContent(),'Ver detalhes');
   await press('#choose');
   await press('#arena');
   await press('[data-key=arena]');

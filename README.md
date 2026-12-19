@@ -14,7 +14,7 @@ python3 -m http.server 3000
 
 Acesse [localhost:3000](http://localhost:3000). Os módulos ES e o modelo GLB precisam de HTTP. A biblioteca Three.js, as fontes, as imagens e o modelo estão incluídos. Não há etapa de compilação. O fluxo existente em `.github/workflows/deploy-pages.yml` publica a raiz no GitHub Pages a cada envio para `main`.
 
-Escolha um dos oito personagens, uma das 11 arenas e a dificuldade. Em **Configurações** é possível ajustar qualidade, câmera, sensibilidade e som. O navegador guarda as preferências localmente quando o armazenamento está disponível.
+Em **Personagem**, arraste a prévia para girar o atleta e alterne entre **Corpo inteiro** e **Ver detalhes**. Escolha um dos oito personagens, uma das 11 arenas e a dificuldade. Em **Configurações** é possível ajustar qualidade, câmera, sensibilidade e som. O navegador guarda as preferências localmente quando o armazenamento está disponível.
 
 | Ação | Computador | Toque |
 | --- | --- | --- |
@@ -29,13 +29,19 @@ Cada adversário é eliminado após três acertos. Você tem cinco pontos de vid
 
 ## Visual 2.0
 
+![Equipamento em detalhe na seleção de personagem](docs/athlete.webp)
+
+As roupas usam detalhes das oito referências originais em pose T. A iluminação das viseiras, dos marcadores e dos coletes vem de uma captura de ambiente HDR. O reservatório mostra a tinta restante. Todos os atletas usam máscara integral durante a partida.
+
+O jogo combina geometria 3D com [12 materiais fotografados](assets/surfaces/README.md), [céus panorâmicos e reflexos pré-calculados](assets/light/README.md). Em qualidade média e alta, mapas de normais e rugosidade dão relevo às superfícies e controlam o brilho do metal, asfalto e tecido. A qualidade baixa usa as fotos reduzidas e sombras estáticas.
+
 | Antes | Agora |
 | --- | --- |
 | ![Protótipo em primeira pessoa](docs/beforeplay.webp) | ![Marcador e arena atualizados](docs/play.webp) |
 
 - A arte do menu e o logotipo foram gerados a partir da [identidade Visual 2.0](https://github.com/witterveloso/splat-arena/tree/2831dfb/docs/visual-2.0/refs). Os retratos são versões WebP das referências individuais desse pacote. As miniaturas foram renderizadas a partir das arenas.
 - As oito opções compartilham a base humana animada Vanguard. Variam em proporções, cabelo, máscara, equipamento e estampas. Confira a [origem do modelo e as condições de uso comercial](assets/ATLETAS.md).
-- Os cenários, obstáculos e efeitos são gerados em Three.js. As colisões de veículos, cilindros e outras formas curvas usam caixas aproximadas. No perfil baixo, o jogo reduz a resolução e desliga as sombras dinâmicas.
+- As arenas, obstáculos, atletas e efeitos são renderizados em tempo real com Three.js. As colisões de veículos, cilindros e outras formas curvas usam caixas aproximadas. No perfil baixo, o jogo reduz a resolução e desliga as sombras dinâmicas.
 - Three.js r170 e utilitários sob [MIT](js/vendor/THREE_LICENSE). Bebas Neue e Montserrat sob [OFL](assets/fonts/).
 
 ## Testar
