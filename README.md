@@ -1,23 +1,53 @@
 # Splat Arena 2.0
 
-Projeto independente do [Splat Arena original](https://github.com/witterveloso/splat-arena).
+Paintball 3D em primeira ou terceira pessoa. Você joga pela equipe azul contra seis bots. Vence quem fizer mais eliminações em três minutos. O jogo é local, sem multiplayer.
+
+![Partida em terceira pessoa no Porto de Contêineres](docs/tpp.webp)
 
 ## Jogar
 
-Abra `index.html` em um servidor HTTP estático. Para publicar pelo GitHub Pages, configure **Settings > Pages > Deploy from a branch > main / (root)**. A URL prevista, depois de ativado o Pages, é `https://witterveloso.github.io/splat-arena-2/`.
+Use um navegador com WebGL 2 e aceleração gráfica. Na raiz do projeto, execute:
 
-## Recursos implementados
+```sh
+python3 -m http.server 3000
+```
 
-- Motor 3D Three.js (carregado via CDN; requer internet).
-- Onze cenários 3D procedurais.
-- Partida local contra seis bots, tiros de tinta, pontuação, vida e reaparecimento.
-- Teclado/mouse e controles de toque.
-- Oito identidades selecionáveis com cores próprias para disparos; os modelos corporais exclusivos ainda não foram integrados.\n- Recarga de 1,5 segundo.\n- Sem dependência de modelos binários externos.
+Acesse [localhost:3000](http://localhost:3000). Os módulos ES e o modelo GLB precisam de HTTP. A biblioteca Three.js, as fontes, as imagens e o modelo estão incluídos. Não há etapa de compilação. O fluxo existente em `.github/workflows/deploy-pages.yml` publica a raiz no GitHub Pages a cada envio para `main`.
 
-## Controles
+Escolha um dos oito personagens, uma das 11 arenas e a dificuldade. Em **Configurações** é possível ajustar qualidade, câmera, sensibilidade e som. O navegador guarda as preferências localmente quando o armazenamento está disponível.
 
-WASD: mover; mouse: mirar; clique: disparar; Shift: correr; R: recarregar; Esc: menu. Em celulares: joystick virtual, arrastar para mirar e botão de disparo.
+| Ação | Computador | Toque |
+| --- | --- | --- |
+| Mover e correr | WASD ou setas, Shift para correr | Direcional esquerdo, empurre até o topo para correr |
+| Mirar | Mouse | Arraste à direita |
+| Disparar | Segure o botão esquerdo | Segure a mira |
+| Recarregar | R | Seta circular |
+| Alternar câmera | V | Botão de câmera |
+| Pausar | Esc | Botão de pausa |
 
-## Situação
+Cada adversário é eliminado após três acertos. Você tem cinco pontos de vida e retorna em três segundos. O marcador comporta 40 bolinhas e a recarga leva 1,5 segundo.
 
-Protótipo funcional em código, **ainda sem testes de execução em navegador**. Não contém ainda multiplayer online, modelos 3D individuais para os oito personagens, animações profissionais nem multiplayer online. Esses recursos precisam ser migrados ou reconstruídos e testados neste repositório. O repositório original não foi alterado nesta etapa.
+## Visual 2.0
+
+| Antes | Agora |
+| --- | --- |
+| ![Protótipo em primeira pessoa](docs/beforeplay.webp) | ![Marcador e arena atualizados](docs/play.webp) |
+
+- A arte do menu e o logotipo foram gerados a partir da [identidade Visual 2.0](https://github.com/witterveloso/splat-arena/tree/2831dfb/docs/visual-2.0/refs). Os retratos são versões WebP das referências individuais desse pacote. As miniaturas foram renderizadas a partir das arenas.
+- As oito opções compartilham a base humana animada Vanguard. Variam em proporções, cabelo, máscara, equipamento e estampas. Confira a [origem do modelo e as condições de uso comercial](assets/ATLETAS.md).
+- Os cenários, obstáculos e efeitos são gerados em Three.js. As colisões de veículos, cilindros e outras formas curvas usam caixas aproximadas. No perfil baixo, o jogo reduz a resolução e desliga as sombras dinâmicas.
+- Three.js r170 e utilitários sob [MIT](js/vendor/THREE_LICENSE). Bebas Neue e Montserrat sob [OFL](assets/fonts/).
+
+## Testar
+
+Com Node.js 22.7 ou superior, execute `node tests/simulation.test.mjs` para testar movimento, colisões, disparos, pontuação, recarga, navegação e retorno à partida.
+
+Para os testes opcionais de navegador, deixe o servidor rodando e execute:
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/browser.cjs
+```
+
+O teste aceita `GAME_URL` e `CHROMIUM_PATH`. Verifica o acesso dos bots ao jogador nas 11 arenas, seleção e persistência, tiro, recarga, troca de câmera e pausa no Chromium em desktop e com toque emulado. O teste de navegação dá vida extra ao jogador parado e observa se os seis bots conseguem disparar em até 48 segundos simulados. A emulação não mede o desempenho em celulares físicos.
