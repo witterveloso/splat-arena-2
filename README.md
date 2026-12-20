@@ -6,6 +6,12 @@ Paintball 3D em primeira ou terceira pessoa. Você joga pela equipe azul contra 
 
 ## Jogar
 
+[**Abrir o jogo**](https://witterveloso.github.io/splat-arena-2/) · [**Ver a prévia no celular**](https://witterveloso.github.io/splat-arena-2/celular/)
+
+No celular, deslize para percorrer as capturas ou toque para ampliar. Em **11 arenas**, selecione um campo para ver a imagem. Toque em **Jogar** para abrir o menu do jogo e vire o celular na horizontal para usar os controles de toque.
+
+### Executar localmente
+
 Use um navegador com WebGL 2 e aceleração gráfica. Na raiz do projeto, execute:
 
 ```sh

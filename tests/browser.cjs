@@ -13,7 +13,25 @@ async function test(browser, mobile) {
   page.on('response',r=>{ if (r.status()>=400) errors.push(r.url()); });
   page.setDefaultTimeout(120000);
   const press = selector => mobile ? page.tap(selector) : page.click(selector);
-  await page.goto(url);
+  if (mobile) {
+    const root = new URL(url.replace(/\/?$/, '/'));
+    await page.goto(new URL('celular/',root).href);
+    assert.equal(await page.locator('.thumb').count(),6);
+    await page.locator('#photo').evaluate(img=>img.decode());
+    await press('#open');
+    await page.waitForSelector('#viewer');
+    await press('#exit');
+    await press('#arenas');
+    assert.equal(await page.locator('.thumb').count(),11);
+    await page.locator('.thumb img').evaluateAll(images=>Promise.all(images.map(img=>{
+      img.loading = 'eager';
+      return img.decode();
+    })));
+    await Promise.all([page.waitForURL(root.href), press('a[aria-label="Jogar Splat Arena"]')]);
+  } else {
+    await page.goto(url);
+  }
+  await page.waitForSelector('#players button',{state:'attached'});
   const names = await page.locator('#arenas button').evaluateAll(els=>els.map(el=>el.dataset.key));
   assert.equal(names.length,11);
   assert.equal(await page.locator('#players button').count(),8);
