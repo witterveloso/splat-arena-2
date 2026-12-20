@@ -2,33 +2,43 @@ import * as T from './vendor/three.module.min.js';
 import {createAthlete, updateAthlete, disposeAthlete, createMarker, updateMarker, disposeMarker} from './athletes.js';
 import {CHARACTERS} from './uniforms.js';
 import {buildArena} from './arenas.js';
+import {footShadows} from './contact.js';
+import {reflect} from './light.js';
 import {createPaint} from './paint.js';
 import {createSimulation} from './simulation.js';
 
 export function makeRenderer(canvas) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   return renderer;
 }
 
 function studio(scene) {
-  const key = new T.DirectionalLight(0xffefd9,2.5);
+  const key = new T.DirectionalLight(0xffe5c7,3.65);
   key.position.set(3,4,-4);
-  const rim = new T.DirectionalLight(0x88cfff,4);
+  const rim = new T.DirectionalLight(0x88cfff,5.5);
   rim.position.set(-2,2,3);
-  scene.add(key,rim,new T.HemisphereLight(0xe5f3ff,0x9a8b8b,1.8));
+  scene.add(key,rim,new T.HemisphereLight(0xe5f3ff,0x9a8b8b,.62));
 }
 
 // Reutiliza o mesmo contexto WebGL para o vestiário e a partida.
 export function preview(renderer,container) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30,1,.02,15);
   studio(scene);
+  reflect(renderer,scene,1.13);
+  const edge = new T.DirectionalLight(0xffb36a,4.2);
+  edge.position.set(2,1,4);
+  scene.add(edge);
+  const zoomButton = container.querySelector('button');
   container.append(renderer.domElement);
   renderer.domElement.hidden = false;
   renderer.shadowMap.enabled = false;
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  let model, drag, angle = .38, idle = 0;
+  let model, drag, angle = .38, idle = 0, close = true, fraction = 1;
   container.onpointerdown = e => {
+    if (e.target.closest('button')) return;
     container.setPointerCapture(e.pointerId);
     drag = e.clientX;
   };
@@ -50,12 +60,14 @@ export function preview(renderer,container) {
     const {clientWidth:w,clientHeight:h} = container;
     renderer.setSize(w,h,false);
     camera.aspect = w/h;
-    camera.position.set(0,1.1,-Math.max(4.55,2.6/camera.aspect));
-    camera.lookAt(0,.94,0);
+
     camera.updateProjectionMatrix();
   }
   function draw(dt) {
     if (!model) return;
+    fraction = T.MathUtils.damp(fraction,Number(close),12,dt);
+    camera.position.set(0,1.1+.27*fraction,-Math.max(4.55-2.35*fraction,2.6/camera.aspect-1.2*fraction));
+    camera.lookAt(0,.94+.45*fraction,0);
     if (drag === undefined && (idle -= dt) < 0) angle += .32*dt;
     model.rotation.y = angle;
     updateAthlete(model,dt,{speed:0,fire:0,pitch:0});
@@ -67,8 +79,14 @@ export function preview(renderer,container) {
     document.body.prepend(renderer.domElement);
     container.onpointerdown = container.onpointermove = container.onlostpointercapture = null;
   }
+  function zoom() {
+    close = !close;
+    zoomButton.textContent = close ? 'Corpo inteiro' : 'Ver detalhes';
+    idle = 3;
+  }
+  zoomButton.textContent = 'Corpo inteiro';
   resize();
-  return {select,resize,draw,dispose};
+  return {select,resize,zoom,draw,dispose};
 }
 
 // Encurta a distância até o ombro antes de alcançar uma parede.
@@ -96,7 +114,7 @@ function followCamera(solids) {
       }
     }
     ray.at(distance,target);
-    ray.direction.set(.65,.47,2.55).applyQuaternion(cam.quaternion);
+    ray.direction.set(.62,.38,2.22).applyQuaternion(cam.quaternion);
     let offset = ray.direction.length();
     ray.direction.normalize();
     for (const box of expanded) {
@@ -113,11 +131,13 @@ export function match(renderer,options) {
   const low = options.quality==='low';
   renderer.shadowMap.enabled = !low;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(75,1,.055,260);
+  reflect(renderer,scene,options.arena==='galpao' ? .72 : .81);
   const field = buildArena(options.arena,scene,low);
   const follow = followCamera(field.solids);
   const sim = createSimulation(field.solids,Number(options.difficulty));
   const {player,bots} = sim;
   const color = parseInt(CHARACTERS[options.character].accent.slice(1),16);
+  const feet = footShadows(scene,[player,...bots]);
   const paint = createPaint(scene,color,low);
   const athlete = createAthlete(options.character,'blue');
   const names = Object.keys(CHARACTERS).filter(id=>id!==options.character);
@@ -128,6 +148,7 @@ export function match(renderer,options) {
   const marker = createMarker(options.character);
   hands.add(marker);
   studio(hands);
+  reflect(renderer,hands);
   function resize() {
     const scale = {low:.85,medium:1,high:1.6}[options.quality];
     const budget = low ? 800000 : 2750000;
@@ -154,6 +175,7 @@ export function match(renderer,options) {
       model.rotation.y = bot.yaw;
       updateAthlete(model,dt,bot);
     });
+    feet.update(athlete.visible);
     field.update(dt);
     paint.update(dt,sim.shots);
     renderer.render(scene,camera);
@@ -168,6 +190,7 @@ export function match(renderer,options) {
   function dispose() {
     field.dispose();
     paint.dispose();
+    feet.dispose();
     disposeAthlete(athlete);
     enemies.forEach(disposeAthlete);
     disposeMarker(marker);

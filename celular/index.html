@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d15">
+<title>Splat Arena 2.0 • Prévia do jogo</title>
+<style>
+@font-face{font-family:Bebas;src:url("../assets/fonts/bebas.woff2") format('woff2');font-display:swap}
+@font-face{font-family:Montserrat;src:url("../assets/fonts/montserrat.woff2") format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--yellow:#ffca0a;--aqua:#00d4ff;--ink:#080c12;--muted:#adbacc;--line:#ffffff25;--gap:clamp(18px,2vw,34px);--text:Bebas,Impact,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:600 14px Montserrat,system-ui,sans-serif;color:#fff;background-color:var(--ink);background-image:radial-gradient(ellipse at 85% -20%,#00678442,transparent 50%),radial-gradient(ellipse at -5% 100%,#a21c511e,transparent 44%),linear-gradient(135deg,#0e1521,#080b10 75%);min-height:100vh;min-height:100svh;display:grid;align-content:center}
+button{font:inherit;color:inherit;padding:0;background:transparent;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+button:active{filter:brightness(.8)}
+svg{display:block;width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}
+[hidden]{display:none!important}
+.app{width:min(93vw,155vh,1620px);margin:0 auto;padding:clamp(18px,3.5vh,48px) 0}
+header,.brand,.tools,.info,.switch,.controls,.readout,.viewerBottom{display:flex;align-items:center}
+header{justify-content:space-between;margin-bottom:var(--gap);gap:12px}
+.brand{font-weight:950;font-size:clamp(19px,2.25vw,37px);letter-spacing:-.065em;transform:skew(-10deg);white-space:nowrap}
+.brand svg{color:#ff9500;width:1.55em;height:1.55em;margin-right:.34em;stroke-width:1.8;transform:skew(10deg)}
+.brand em{font-style:normal;color:var(--yellow);margin-left:.18em}
+.brand small{font:400 .65em var(--text);letter-spacing:.04em;border:1px solid #778497;border-radius:3px;color:#e6eef9;padding:.03em .25em;margin-left:.6em}
+.switch{gap:7px}
+.switch button,.ctrl{border-radius:4px;background:#151e2a;border:1px solid var(--line);display:flex;justify-content:center;align-items:center;gap:10px;height:43px;transform:skew(-8deg);transition:background .14s}
+.switch button{font:400 22px var(--text);letter-spacing:.035em;padding:0 21px}
+.switch svg,.ctrl svg{width:20px;height:20px;transform:skew(8deg)}
+.switch button[aria-pressed=true],.ctrl:hover,.switch button:hover{color:#11161e;background:var(--yellow);border-color:var(--yellow)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 23%;gap:var(--gap)}
+main>section{min-width:0}
+.stage{background:#05070b;aspect-ratio:1280/760;display:flex;position:relative;width:100%;border:1px solid #a0b6d652;border-radius:8px;overflow:hidden;cursor:zoom-in;touch-action:pan-y pinch-zoom;box-shadow:0 16px 48px #0005}
+.stage img{height:100%;width:100%;object-fit:contain;position:absolute;inset:0}
+.info{justify-content:space-between;padding:20px 4px 0;gap:15px}
+.readout{gap:18px;min-width:0}
+.readout>span{flex-shrink:0;display:flex;align-items:baseline;gap:5px;transform:skew(-7deg);font:24px var(--text);color:#9babc2;padding-right:18px;border-right:1px solid var(--line)}
+.readout b{font-size:1.55em;line-height:1;color:var(--yellow);font-weight:400}
+h1{font:400 clamp(25px,2.65vw,46px)/1 var(--text);letter-spacing:.023em;margin:0;transform:skew(-7deg)}
+p{margin:5px 0 0;font-size:clamp(11px,1vw,15px);line-height:1.4;color:var(--muted)}
+.controls{gap:9px;flex-shrink:0}
+.ctrl{width:45px;height:43px}
+.ctrl svg{width:24px;height:24px}
+.expand{margin-left:6px;color:var(--yellow)}
+.expand svg{width:20px;height:20px}
+aside{position:relative}
+.list{display:grid;position:absolute;inset:0;grid-auto-rows:minmax(0,1fr);gap:10px}
+.list.arenas{grid-auto-rows:clamp(66px,5.6vw,96px);overflow-y:auto;padding-right:9px;scrollbar-color:#ffca0aae #101721;scrollbar-width:thin;overscroll-behavior:contain}
+.thumb{position:relative;overflow:hidden;border-radius:6px;border:1px solid #ffffff29;background:#0b1018;text-align:left;isolation:isolate}
+.thumb img,.thumb:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.thumb img{transition:transform .22s}
+.thumb:hover img{transform:scale(1.04)}
+.thumb:before{content:"";background:linear-gradient(0deg,#01040af5,#010711a3 34%,#01040a2e 85%);z-index:-1}
+.thumb span{position:absolute;left:6%;bottom:10%;right:5%;font:400 clamp(17px,1.75vw,29px)/1.05 var(--text);letter-spacing:.02em;transform:skew(-7deg);text-shadow:0 2px 5px #000}
+.thumb[aria-current=true]{box-shadow:inset 0 0 0 2px var(--yellow);border-color:var(--yellow);color:var(--yellow)}
+.thumb[aria-current=true]:after{content:"";position:absolute;top:0;right:0;border:10px solid;border-color:var(--yellow) var(--yellow) transparent transparent}
+.thumb:hover{border-color:#fff}
+.arenas .thumb span{font-size:clamp(17px,1.5vw,25px)}
+.viewer{position:fixed;inset:0;background:#020406f7;z-index:10;padding:12px;display:flex;flex-direction:column;gap:9px;justify-content:center;align-items:center}
+.viewer img{width:100%;object-fit:contain;flex:1;min-height:0;touch-action:pan-y pinch-zoom}
+.viewerBottom{gap:20px}
+#zoomLabel{font:400 24px/1 var(--text);letter-spacing:.03em;text-align:center}
+#exit{position:absolute;top:15px;right:18px;background:#0b111cee;color:white}
+#exit:hover{color:var(--yellow)}
+@media(max-width:920px),(max-aspect-ratio:10/11){
+ body{align-content:start}
+ .app{width:93vw}
+ main{display:flex;flex-direction:column}
+ .list,.list.arenas{position:relative;grid-template-columns:repeat(3,1fr);grid-auto-rows:auto;padding:0;gap:10px;overflow:visible}
+ .thumb{aspect-ratio:1.84}
+ .thumb span,.arenas .thumb span{font-size:clamp(17px,3.25vw,26px)}
+ .brand{font-size:clamp(22px,4vw,34px)}
+ h1{font-size:clamp(24px,4.9vw,37px)}
+ .switch button{height:38px;font-size:19px;padding:0 14px}
+ .switch button svg{width:17px}
+}
+@media(max-width:600px){
+ header{flex-direction:column;gap:18px;margin-bottom:14px}
+ .brand{font-size:27px}
+ .switch{width:100%;padding:0 4px}
+ .switch button{flex:1;font-size:20px}
+ .list,.list.arenas{grid-template-columns:repeat(2,1fr)}
+ .readout{gap:11px}
+ .readout>span{display:none}
+ .info{padding:14px 3px 0;gap:7px}
+ .ctrl{width:36px;height:38px}
+ .controls{gap:6px}
+ .expand{margin-left:1px}
+ .thumb span,.arenas .thumb span{font-size:19px}
+ .viewerBottom{gap:12px}
+ .viewerBottom .ctrl{flex-shrink:0}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .app{width:95vw;padding:10px 0}
+ header{margin-bottom:10px}
+ .switch button,.ctrl{height:32px;font-size:18px}
+ .brand{font-size:20px}
+ main{display:grid;grid-template-columns:minmax(0,1fr) 23%;gap:15px}
+ .stage{height:calc(100svh - 117px);aspect-ratio:auto}
+ .list,.list.arenas{position:absolute;inset:0;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:5px}
+ .list.arenas{overflow:auto;grid-auto-rows:58px}
+ .thumb{aspect-ratio:auto}
+ .thumb span,.arenas .thumb span{font-size:18px}
+ .info{padding:10px 5px 0}
+ h1{font-size:25px}
+ p{display:none}
+ .readout>span{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.switch a{background:var(--aqua);color:var(--ink);text-decoration:none;font:400 22px var(--text);letter-spacing:.035em;height:43px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:4px;transform:skew(-8deg);padding:0 20px}
+.switch a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.switch a:active{filter:brightness(.85)}
+@media(max-width:920px){.switch a,.switch button{font-size:19px;height:42px;padding:0 12px;gap:6px}}
+@media(max-width:600px){
+ header{gap:15px}
+ .switch button,.switch a{flex:auto;white-space:nowrap;font-size:clamp(16px,4.8vw,20px);padding:0 5px}
+ .switch svg{width:16px;height:16px}
+ .stage:has(img[src$="celular-jogo.jpg"]){aspect-ratio:844/390}
+ .info{padding-top:12px}
+ .ctrl{height:42px;width:40px}
+ .thumb{aspect-ratio:1.75}
+ .thumb span,.arenas .thumb span{font-size:clamp(16px,4.65vw,20px)}
+}
+@media(max-width:359px){.switch button svg{display:none}.switch{gap:5px}.ctrl{width:36px}}
+@media(orientation:landscape) and (max-height:540px){
+ .switch a,.switch button{height:34px;font-size:17px;padding:0 12px}
+ header{flex-direction:row;gap:10px}
+ .switch{width:auto}
+ .app{width:94vw}
+ .thumb span,.arenas .thumb span{font-size:15px}
+ .list,.list.arenas{gap:4px}
+ .list.arenas{grid-auto-rows:45px}
+}
+@media(orientation:landscape) and (max-width:660px){.brand{font-size:16px}.switch a,.switch button{font-size:16px;padding:0 9px}.switch button svg{display:none}.thumb span,.arenas .thumb span{font-size:13px}}
+</style>
+<link rel="icon" href="../assets/logo.webp">
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+<div class="app" id="app">
+<header>
+<div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r=".9"/></svg>SPLAT<em>ARENA</em><small>2.0</small></div>
+<nav class="switch" aria-label="Galerias">
+<button id="screens" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1"/><path d="M3 18l5-5 4 4 5-7 5 6"/></svg>Capturas</button>
+<button id="arenas" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></svg>11 arenas</button>
+<a href="../" aria-label="Jogar Splat Arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Jogar</a></nav>
+</header>
+<main>
+<section aria-label="Imagem selecionada">
+<button class="stage" id="open" aria-label="Ampliar imagem"><img id="photo" alt="Partida no celular com controles de toque" src="celular-jogo.jpg"></button>
+<div class="info">
+<div class="readout" aria-live="polite">
+<span><b id="count">01</b> / <i id="total">06</i></span>
+<div><h1 id="name">No celular</h1><p id="description">Deslize para trocar ou toque para ampliar</p></div>
+</div>
+<div class="controls">
+<button class="ctrl" data-step="-1" aria-label="Anterior"><svg><use href="#back"/></svg></button>
+<button class="ctrl" data-step="1" aria-label="Próxima"><svg><use href="#next"/></svg></button>
+<button class="ctrl expand" id="big" aria-label="Ampliar"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+</div>
+</div>
+</section>
+<aside aria-label="Miniaturas"><div class="list" id="list"></div></aside>
+</main>
+</div>
+<div class="viewer" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada" id="viewer">
+<button class="ctrl" id="exit" aria-label="Fechar imagem"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+<img id="zoom" alt="">
+<div class="viewerBottom">
+<button class="ctrl" data-step="-1" aria-label="Imagem anterior"><svg><use href="#back"/></svg></button>
+<span id="zoomLabel" aria-live="polite"></span>
+<button class="ctrl" data-step="1" aria-label="Próxima imagem"><svg><use href="#next"/></svg></button>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const galleries = {
+  screens: [
+    ["No celular", "Deslize para trocar ou toque para ampliar", "celular-jogo.jpg"],
+    ["Primeira pessoa", "Porto de Contêineres", "primeira-pessoa.jpg"],
+    ["Terceira pessoa", "Bravo no Porto de Contêineres", "terceira-pessoa.jpg"],
+    ["Personagens", "Seleção dos oito atletas", "personagens.jpg"],
+    ["Escolha da arena", "Menu com os 11 campos", "arenas.jpg"],
+    ["Tela inicial", "Menu principal do Splat Arena 2.0", "menu.jpg"]
+  ],
+  arenas: [
+    ["Porto de Contêineres", "Guindastes e corredores de carga", "../assets/maps/porto.webp"],
+    ["Floresta Tática", "Trilhas entre árvores e torres de madeira", "../assets/maps/floresta.webp"],
+    ["Castelo", "Muralhas de pedra e torres de vigia", "../assets/maps/castelo.webp"],
+    ["Base Aérea", "Pista de pouso e hangares", "../assets/maps/baseaerea.webp"],
+    ["Vila do Oeste", "Rua de terra entre fachadas de madeira", "../assets/maps/oeste.webp"],
+    ["Arena Speedball", "Campo esportivo com obstáculos infláveis", "../assets/maps/arena.webp"],
+    ["Galpão Industrial", "Caixas e barris sob as claraboias", "../assets/maps/galpao.webp"],
+    ["Comunidade Urbana", "Vielas e fachadas coloridas", "../assets/maps/favela.webp"],
+    ["Pátio Ferroviário", "Trilhos e vagões ao pôr do sol", "../assets/maps/ferro.webp"],
+    ["Cidade Abandonada", "Cruzamentos e veículos abandonados", "../assets/maps/cidade.webp"],
+    ["Zona Zero", "Rodovia em ruínas e carros em chamas", "../assets/maps/apocalipse.webp"]
+  ]
+};
+const saved={screens:0,arenas:0};
+let mode='screens',lastFocus;
+const pad=n=>String(n).padStart(2,'0');
+function show(index){
+ const items=galleries[mode],i=(index+items.length)%items.length;
+ saved[mode]=i;
+ const [name,desc,src]=items[i];
+ $('count').textContent=pad(i+1);
+ $('total').textContent=pad(items.length);
+ $('name').textContent=$('zoomLabel').textContent=name;
+ $('description').textContent=desc;
+ for(const el of [$('photo'),$('zoom')]){el.src=src;el.alt=name+' · '+desc}
+ const list=$('list');
+ Array.from(list.children).forEach((item,n)=>item.setAttribute('aria-current',i===n));
+ const selected=list.children[i];
+ if(list.scrollHeight>list.clientHeight+2){
+  const y=selected.offsetTop;
+  if(y<list.scrollTop||y+selected.offsetHeight>list.scrollTop+list.clientHeight)
+   list.scrollTop=y-(list.clientHeight-selected.offsetHeight)/2;
+ }
+}
+function switchMode(key){
+ mode=key;
+ $('screens').setAttribute('aria-pressed',key==='screens');
+ $('arenas').setAttribute('aria-pressed',key==='arenas');
+ const list=$('list');
+ list.classList.toggle('arenas',key==='arenas');
+ list.replaceChildren();
+ galleries[key].forEach(([name,desc,src],i)=>{
+  const button=document.createElement('button');
+  button.className='thumb';
+  const image=new Image();
+  image.loading="lazy";image.src=src;image.alt='';
+  const label=document.createElement('span');label.textContent=name;
+  button.append(image,label);
+  button.onclick=()=>{
+   show(i);
+   if($('open').getBoundingClientRect().top<0)$('open').scrollIntoView({block:'start'});
+  };
+  list.append(button);
+ });
+ show(saved[key]);
+}
+function step(n){show(saved[mode]+n)}
+function expand(){
+ lastFocus=document.activeElement;
+ $('viewer').hidden=false;
+ $('app').inert=true;
+ document.body.style.overflow='hidden';
+ $('exit').focus();
+}
+function closeZoom(){
+ $('viewer').hidden=true;
+ $('app').inert=false;
+ document.body.style.overflow='';
+ lastFocus?.focus({preventScroll:true});
+}
+$('screens').onclick=()=>switchMode('screens');
+$('arenas').onclick=()=>switchMode('arenas');
+$('open').onclick=$('big').onclick=expand;
+$('exit').onclick=closeZoom;
+document.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>step(+button.dataset.step));
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('viewer').hidden)closeZoom();
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();step(e.key==='ArrowLeft'?-1:1);
+ }
+});
+for(const el of [$('open'),$('zoom')]){
+ let touch;
+ el.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+ el.addEventListener('touchcancel',()=>{touch=null});
+ el.addEventListener('touchend',e=>{
+  if(!touch)return;
+  const t=e.changedTouches[0],dx=t.clientX-touch.clientX,dy=t.clientY-touch.clientY;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();step(dx>0?-1:1)}
+  else if(el===$('open') && Math.hypot(dx,dy)<10 && !e.touches.length){
+   if(e.cancelable)e.preventDefault();
+   expand();
+  }
+  touch=null;
+ },{passive:false});
+}
+switchMode('screens');
+</script>
+</body>
+</html>

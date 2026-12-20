@@ -1,4 +1,7 @@
 // As quatro arenas externas usam o mesmo lote de materiais e colisores de arenas.js.
+import * as THREE from './vendor/three.module.min.js';
+import {rng} from './arena-kit.js';
+
 const PI = Math.PI;
 const SIDES = [-1, 1];
 const GOLD = 0xffba16, CYAN = 0x00cafa, PINK = 0xff116c, INK = 0x19283c;
@@ -9,22 +12,108 @@ export function buildOutdoor(id, kit) {
   layouts[id](kit);
 }
 
-function forest({ box, cyl, solid, beam, barrel, crate, sign, splash, rand }) {
-  const needles = [0x367656, 0x30684a, 0x2b614d, 0x476e3e];
+// A mesma folhagem recortada é distribuída nos planos dos galhos, em várias
+// inclinações. Recorte alfa mantém a profundidade dos tiros e das sombras.
+function vegetation({group, low}, tree = false) {
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+  const n = tree ? 512 : 256, random = rng(723);
+  canvas.width = canvas.height = n;
+  if (tree) {
+    for (let i=0; i<58; i++) {
+      const a = i*2.4, d = Math.sqrt(random());
+      const cx = 256+194*d*Math.sin(a), cy = 204+153*d*Math.cos(a);
+      g.strokeStyle = '#524032';
+      g.lineWidth = 1.3+random()*2;
+      g.beginPath();
+      g.moveTo(256,512);
+      g.quadraticCurveTo(236+random()*40,315,cx,cy);
+      g.stroke();
+    }
+    for (let j=0;j<105;j++) {
+      const a = j*2.4, d = Math.sqrt(random());
+      const cx = 256+194*d*Math.sin(a), cy = 210+151*d*Math.cos(a);
+      for (let k=0;k<112;k++) {
+        const r = random()*50;
+        g.fillStyle = 'hsl('+(50+random()*45)+',37%,'+(17+random()*32+10*d)+'%)';
+        g.beginPath();
+        g.ellipse(cx+r*Math.sin(k), cy+r*Math.cos(k), 2+random()*4, 5+random()*8, random()*PI,0,PI*2);
+        g.fill();
+      }
+    }
+  } else {
+    for (let i=0;i<170;i++) {
+      const x = 33+random()*190, end = x+(x-128)*.29+(random()-.5)*58;
+      const h = 255-random()*random()*192-34;
+      g.fillStyle='hsl('+(46+random()*39)+',46%,'+(26+random()*47)+'%)';
+      g.beginPath();
+      g.moveTo(x,256);
+      g.quadraticCurveTo(x-3, h, end, h);
+      g.quadraticCurveTo(x+5,h,x+3,256);
+      g.fill();
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const positions=[],colors=[],uv=[],indices=[];
+  const p = new THREE.Vector3();
+  return {
+    add(x,y,z,width,h,angle,tilt,tint) {
+      const offset=positions.length/3;
+      const rot = new THREE.Euler(tilt,angle,0,'YXZ');
+      for (const [u,v] of [[0,0],[1,0],[0,1],[1,1]]) {
+        p.set((u-.5)*width,h*v,0).applyEuler(rot);
+        positions.push(p.x+x,p.y+y,p.z+z);
+        const c = v ? tint : tint*.3;
+        colors.push(c,c,c);
+        uv.push(u,v);
+      }
+      indices.push(offset,offset+1,offset+2,offset+2,offset+1,offset+3);
+    },
+    flush() {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mat = new THREE.MeshLambertMaterial({map, vertexColors:true, side:THREE.DoubleSide, alphaTest:.34});
+      const foliage = new THREE.Mesh(geometry,mat);
+      foliage.castShadow = !low && tree;
+      foliage.receiveShadow = !low;
+      group.add(foliage);
+    }
+  };
+}
+
+function forest(kit) {
+  const { box, cyl, solid, beam, barrel, crate, sign, splash, rand, low, append } = kit;
+  const leaves = vegetation(kit,true), grass = vegetation(kit), detail = rng(909);
+  const trunk = new THREE.CylinderGeometry(.23,1,1,low ? 8 : 14,4,true);
+  const uv = trunk.attributes.uv;
+  for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getY(i)*4, uv.getX(i)*2);
   function pine(x, z, h, distant = false) {
     const radius = Math.min(.65, h * .04);
-    const hue = needles[Math.floor(rand() * needles.length)];
-    cyl(x, h * .3, z, .18, radius, h * .6, 0x724328, 'wood', !distant);
-    for (let i = 0; i < (distant ? 2 : 4); i++) {
-      const y = i / (distant ? 2 : 4);
-      cyl(x, h * (.48 + y * .5), z, .04, (1 - y * .6) * h * .24, h * .42, hue, 'leaf', false);
+    const tint = .59+rand()*.59;
+    append(trunk,x,h*.41,z,radius,h*.82,radius,0x756053,'wood');
+    const count = distant ? (low ? 6 : 10) : (low ? 18 : 35);
+    for (let i=0; i<count; i++) {
+      const p=i/count, angle=i*2.4+detail()*.5;
+      const y=h*(.28+p*.49), length=h*(.26+detail()*.14)*(1-p*.3);
+      const tilt = 1.45 - p*1.09 + (detail()-.5)*.64;
+      leaves.add(x,y,z,length*(distant ? 1.56 : 1),length,angle,tilt,tint*(.63+p*.58));
+      if (!distant && i%3===0) {
+        const r = length*Math.sin(tilt)*.51;
+        beam([x,y,z], [x+r*Math.sin(angle), y+length*Math.cos(tilt)*.48, z+r*Math.cos(angle)], .073, 0x614838, 'wood');
+      }
     }
     if (!distant) {
-      cyl(x, 2.18, z, radius*.91, radius*.92, .28, GOLD, 'fabric', false);
+      solid(x,z,radius*2,radius*2,h*.6);
+      cyl(x, 2.18, z, radius*(1-2.12/h), radius*(1-1.88/h), .18, GOLD, 'fabric', false);
       for (let i = 0; i < 3; i++) {
         const a = i * PI * 2 / 3 + rand();
-        beam([x, h * .28, z], [x + 1.5 * Math.sin(a), h * .35, z + 1.5 * Math.cos(a)], .14, 0x70442a, 'wood');
-        cyl(x + .54 * Math.sin(a), .35, z + .54 * Math.cos(a), .12, .46, .7, 0x648735, 'leaf', false);
+        beam([x,1,z],[x+1.04*Math.sin(a),0,z+1.04*Math.cos(a)],.24,0x685141,'wood');
+        for(let j=0;j<5;j++)
+          grass.add(x+detail()*2-1,0,z+detail()*2-1,1.34,.29+detail()*.62,detail()*PI,.03,.87);
       }
     }
   }
@@ -87,10 +176,16 @@ function forest({ box, cyl, solid, beam, barrel, crate, sign, splash, rand }) {
     splash(s*3.68, .82, 27.46, 1.48);
     for (let i=0; i<9; i++) {
       const x = s*(3.6+rand()*1.9), z = 27.7 + rand()*.54, height = .24+rand()*.54;
-      cyl(x, height/2, z, .015, .21, height, 0x789538, 'leaf', false, [rand()*.6,0,rand()-.5]);
+      grass.add(x,0,z,1.16,height,rand()*PI,rand()*.25,.85);
     }
     barrel(s*2.11, 26.67, s<0 ? PINK : CYAN);
   }
+  for (let i=0;i<(low?430:1360);i++) {
+    const x=detail()*96-48, z=detail()*96-48;
+    grass.add(x,0,z,.47+detail(),.09+detail()*.37,detail()*PI,.03,.73+detail()*.4);
+  }
+  leaves.flush();
+  grass.flush();
 }
 
 function flag({ box, cyl }, x, y, z, color) {

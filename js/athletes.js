@@ -4,9 +4,10 @@
 import * as T from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { clone } from './vendor/utils/SkeletonUtils.js';
-import { charOf, charTexture } from './uniforms.js';
+import { charOf, charTexture, fitSuit } from './uniforms.js';
 import { buildMarker } from './marker.js';
-import { equip } from './gear.js';
+import { equip, preloadKit } from './gear.js';
+import { dress, preloadReferences } from './suit-reference.js';
 
 const { Vector3, Quaternion, Matrix4 } = T;
 const teams = { red: 0xff243e, blue: 0x00d4ff };
@@ -31,7 +32,7 @@ async function loadRig() {
 }
 
 export function preloadAthletes() {
-  return loading ??= loadRig().catch(error => {
+  return loading ??= Promise.all([loadRig(), preloadKit(), preloadReferences()]).catch(error => {
     loading = null;
     throw error;
   });
@@ -49,16 +50,19 @@ export function createAthlete(id, team = null) {
     o.castShadow = true;
     o.material = o.material.clone();
     if (o.material.name === 'VanguardBodyMat') {
+      o.geometry = fitSuit(o.geometry, character);
+      o.material.vertexColors = true;
       o.material.map = charTexture(character, o.material.map);
       o.material.color.set(0xffffff);
       o.material.roughness = .78;
+      dress(o,character.id);
     } else {
-      o.material.color.set(0x141722);
+      o.visible = false; // A viseira esportiva substitui o visor da malha original.
     }
   });
   model.updateMatrixWorld(true);
   equip(model, character, band, template.rest);
-  const marker = buildMarker(character.accent, true);
+  const marker = buildMarker(character.accent, true, character.skin);
   figure.add(model, marker);
   root.add(figure);
 
@@ -173,14 +177,16 @@ export function updateAthlete(root, dt, { speed = 0, fire = 0, pitch = 0, reload
 }
 
 export function createMarker(id) {
-  const marker = buildMarker(charOf(id).accent);
+  const character = charOf(id);
+  const marker = buildMarker(character.accent, false, character.skin, character.shortSleeve);
   marker.traverse(o => { o.castShadow = false; });
   marker.userData.phase = 0;
   updateMarker(marker, 0);
   return marker;
 }
 
-export function updateMarker(marker, dt, { speed = 0, fire = 0, reload = 0, aspect = 1.6 } = {}) {
+export function updateMarker(marker, dt, { speed = 0, fire = 0, reload = 0, ammo = 40, aspect = 1.6 } = {}) {
+  marker.userData.setAmmo(ammo);
   const stride = Math.min(1, speed / 6);
   marker.userData.phase += dt * (2 + speed * 1.4);
   const phase = marker.userData.phase;
@@ -201,7 +207,9 @@ function disposeGroup(root) {
     if (!o.isMesh) return;
     if (o.skeleton) resources.add(o.skeleton);
     if (!shared.has(o.geometry)) resources.add(o.geometry);
-    if (o.material.isMeshBasicMaterial && o.material.map) resources.add(o.material.map);
+    for (const map of [o.material.map, o.material.roughnessMap, o.material.bumpMap, o.material.emissiveMap]) {
+      if (map?.userData.marker || map?.userData.kit) resources.add(map);
+    }
     resources.add(o.material);
   });
   for (const resource of resources) resource.dispose();

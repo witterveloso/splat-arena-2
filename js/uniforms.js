@@ -3,47 +3,116 @@ import * as THREE from './vendor/three.module.min.js';
 
 export const CHARACTERS = {
   bravo: {
+    skin: 0xb36842, waist: 1.05, legs: 1.0, arms: 1.04, shortSleeve: true,
     id: 'bravo', name: 'Bravo', accent: '#ffc300', role: 'Atleta robusto · equipamento reforçado',
     h: 1.03, w: 1.08, hair: 0x1d1510, head: 'short',
     kit: ['plate', 'pads', 'belt'], pattern: 'blotch', seed: 11,
   },
   luna: {
+    skin: 0xde9672, waist: 0.84, legs: 0.85, arms: 0.83, shortSleeve: false,
     id: 'luna', name: 'Luna', accent: '#a335ff', role: 'Ágil · roupa esportiva tática',
     h: 0.98, w: 0.95, hair: 0x2a1a14, head: 'bun',
     kit: ['bracelet', 'belt'], pattern: 'drips', seed: 23,
   },
   nex: {
+    skin: 0x834930, waist: 0.94, legs: 0.94, arms: 0.94, shortSleeve: true,
     id: 'nex', name: 'Nex', accent: '#7cff00', role: 'Jovem adulto · visual urbano',
     h: 1.01, w: 1.0, hair: 0x1a120d, head: 'afro',
     kit: ['pouch', 'bracelet'], pattern: 'dots', seed: 37,
   },
   zara: {
+    skin: 0xba7053, waist: 0.89, legs: 0.94, arms: 0.87, shortSleeve: true,
     id: 'zara', name: 'Zara', accent: '#ff6a00', role: 'Aventureira · roupa tática',
     h: 0.99, w: 0.96, hair: 0x3a2216, head: 'braid',
     kit: ['pouch', 'belt'], pattern: 'stripes', seed: 41,
   },
   falcon: {
+    skin: 0xb37a60, waist: 0.98, legs: 1.0, arms: 0.99, shortSleeve: false,
     id: 'falcon', name: 'Falcon', accent: '#1f7bff', role: 'Experiente · equipamento profissional',
     h: 1.02, w: 1.04, hair: 0x2b2b2d, head: 'cap',
     kit: ['radio', 'gaiter', 'plate'], pattern: 'brush', seed: 53,
   },
   kira: {
+    skin: 0xf3b792, waist: 0.82, legs: 0.9, arms: 0.8, shortSleeve: false,
     id: 'kira', name: 'Kira', accent: '#ff1fa8', role: 'Atlética · visual moderno',
     h: 0.98, w: 0.95, hair: 0xc9a35b, head: 'pony',
     kit: ['bracelet', 'belt'], pattern: 'splat', seed: 67,
   },
   rok: {
+    skin: 0x9b5b42, waist: 1.11, legs: 1.04, arms: 1.11, shortSleeve: false,
     id: 'rok', name: 'Rok', accent: '#e0261f', role: 'Robusto · proteção reforçada',
     h: 1.04, w: 1.13, hair: 0x1c1410, head: 'helmet',
     kit: ['plate', 'pads', 'pouch'], pattern: 'camo', seed: 79,
   },
   yuri: {
+    skin: 0xb07858, waist: 0.95, legs: 0.91, arms: 0.87, shortSleeve: false,
     id: 'yuri', name: 'Yuri', accent: '#00d4ff', role: 'Jovem adulto · visual tecnológico',
     h: 1.0, w: 0.98, hair: 0x1b1411, head: 'curly',
     kit: ['tech', 'radio'], pattern: 'pixels', seed: 91,
   },
 };
 export const charOf = id => Object.hasOwn(CHARACTERS, id) ? CHARACTERS[id] : CHARACTERS.bravo;
+
+// Ajustes locais no espaço de repouso da malha (centímetros). Mantém o
+// comprimento dos ossos, todas as influências do rig e as hitboxes.
+export function fitSuit(source, character) {
+  const geometry = new THREE.BufferGeometry();
+  // Descarta o bracelete e a touca originais sob a nova proteção.
+  const triangles = [];
+  const rest = source.attributes.position;
+  for (let i=0; i<source.index.count; i+=3) {
+    const a=source.index.getX(i), b=source.index.getX(i+1), c=source.index.getX(i+2);
+    const w=Math.abs(rest.getX(a)+rest.getX(b)+rest.getX(c))/3;
+    const z=(rest.getZ(a)+rest.getZ(b)+rest.getZ(c))/3;
+    if ((w>41 && w<67 && z>125) || (z>154 && w<18)) continue;
+    triangles.push(a,b,c);
+  }
+  geometry.setIndex(triangles);
+  const buffers = {};
+  for (const attribute of ['position', 'normal', 'uv', 'skinWeight', 'skinIndex']) {
+    geometry.setAttribute(attribute,source.getAttribute(attribute).clone(buffers));
+  }
+  const pos = geometry.attributes.position;
+  const smooth = THREE.MathUtils.smoothstep;
+  const tint = new THREE.Color();
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const w = Math.abs(x);
+    const side = Math.sign(x);
+    const waist = 1 + (character.waist - 1) * (1 - smooth(Math.abs(z - 115), 5, 29));
+    const leg = 1 + (character.legs - 1) * smooth(z, 14, 55) * (1 - smooth(z, 86, 102));
+    tint.setScalar(1);
+    x = (x - side * 10) * leg + side * 10;
+    x *= waist;
+    y *= waist * leg;
+    if (z > 136 && w < 24) {
+      // A proteção de paintball cobre o antigo capuz, recolhido sob a máscara.
+      const crown = smooth(z, 153, 159) * (1 - smooth(w, 8, 12));
+      const strap = smooth(w, 10, 13) * (1 - smooth(w, 19, 25));
+      z -= Math.max(0, z - 146) * (.66 * crown + .89 * strap);
+      if (z>149 && w<19) z=149+(z-149)*.2;
+      y *= 1 - .35 * crown - .11 * strap;
+      x *= 1 - .25 * crown;
+    }
+    if (w > 19 && z > 128) {
+      // Reduz as placas rígidas da malha nos braços sob as novas mangas.
+      const forearm = smooth(w, 40, 45) * (1 - smooth(w, 65, 69));
+      const sleeve = smooth(w, 19, 24) * (1 - smooth(w, 62, 68));
+      const radius = THREE.MathUtils.lerp(1, character.arms * (.82 - forearm * .66), sleeve);
+      z = 148 + (z - 148) * radius;
+      y = -5.9 + (y + 5.9) * radius;
+      if (w > 68) tint.setScalar(.32);
+    }
+    // Escurece as botas e reforços de cintura, sem perder a textura original.
+    if (z < 17) tint.setScalar(.29 + smooth(z, 5, 17) * .51);
+    if (Math.abs(z - 104) < 8 && w > 8 && Math.abs(y) > 9) tint.setScalar(.23);
+    pos.setXYZ(i, x, y, z);
+    tint.toArray(colors, i * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
 
 const cache = {};
 let weave;
@@ -145,6 +214,11 @@ export function charTexture(character, fabric) {
         g.fillRect(Math.floor(r() * S / 22) * 22, Math.floor(r() * S / 22) * 22, sz, sz);
       }
       break;
+  }
+  // Vapor e respingos menores nas bordas do desenho principal.
+  for (let i = 0; i < 1100; i++) {
+    const x = r() * S, y = r() * S, radius = r() ** 3 * 3.4 + .45;
+    blob(x, y, radius, radius * (1 + r() * 1.8), -.5, r() < .42 ? accent : '#14141a');
   }
   for (let i = 0; i < 170; i++) splat(r() * S, r() * S, 3 + r() * 7, r() < .7 ? accent : '#e8e8e8');
   for (let i = 0; i < 30; i++) blob(r() * S, r() * S, 40 + r() * 80, 20 + r() * 50, r() * 3, 'rgba(0,0,0,.35)');
