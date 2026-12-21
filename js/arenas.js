@@ -1,5 +1,10 @@
 // Todos os campos têm 100 × 100 m. A base azul fica em (0, 34), voltada para -Z.
 import * as THREE from './vendor/three.module.min.js';
+import { nightSky } from './storm.js';
+import { skyline } from './skyline.js';
+import { avenue } from './avenue.js';
+import { nightBlock } from './night-block.js';
+import { parked } from './parked.js';
 import { groundShade } from './contact.js';
 import { atmosphere } from './light.js';
 import { createKit } from './arena-kit.js';
@@ -18,6 +23,7 @@ const FIELDS = {
   galpao: [warehouse, 'concrete', 0x9a9a93],
   favela: [neighborhood, 'concrete', 0xc8b6a2],
   ferro: [railway, 'rock', 0xaa9080],
+  neon: [k=>city(k,true), 'asphalt', 0x66687b],
   cidade: [city, 'asphalt', 0x777e83],
   apocalipse: [ruins, 'asphalt', 0x755a53]
 };
@@ -50,7 +56,9 @@ export function buildArena(id,scene,lowQuality=false) {
   const group = new THREE.Group();
   group.name = 'arena-'+id;
   scene.add(group);
-  atmosphere(id,group,scene,lowQuality);
+  const night = id==='neon';
+  const storm = night ? nightSky(group,scene,lowQuality) : null;
+  if (!night) atmosphere(id,group,scene,lowQuality);
   const kit = createKit(group,lowQuality,id.length*113);
   kit.box(0,-.2,0,100,.4,100,color,kind,false);
   perimeter(id, kit);
@@ -59,14 +67,16 @@ export function buildArena(id,scene,lowQuality=false) {
   for (let i=0; i<64; i++) kit.splash(kit.rand()*94-47,.018,kit.rand()*94-47,.45+kit.rand()*1.1,0,true);
   kit.flush();
   groundShade(group,kit.solids,lowQuality);
-  const update = id==='apocalipse' ? embers(group,kit.rand,lowQuality) : () => {};
+  const update = storm || (id==='apocalipse' ? embers(group,kit.rand,lowQuality) : () => {});
   return {
     solids:kit.solids,
+    ground:group.children.find(m=>m.name===kind),
     update,
     dispose() {
       scene.remove(group);
       Object.assign(scene,previous);
       group.traverse(obj=>{
+        if (obj.isInstancedMesh) obj.dispose();
         obj.geometry?.dispose();
         obj.material?.map?.dispose();
         obj.material?.normalMap?.dispose();
@@ -608,39 +618,50 @@ function car(k,x,z,hue,burnt=false) {
   }
 }
 
-function city(k) {
+function city(k,night=false) {
+  const building = night ? nightBlock : facade;
+  const vehicle = night ? parked : car;
+  if (night) {
+    skyline(k);
+    avenue(k);
+  }
   const {box,barrel,crate,rand} = k;
   for (const s of SIDES) {
-    stripes(k,s*6.4,0,.18,98,WHITE);
-    stripes(k,0,s*6.4,98,.18,WHITE);
-    for (let i=10;i<=46;i+=4.2) {
-      stripes(k,0,s*i,.15,2.4);
-      stripes(k,s*i,0,2.4,.15);
-    }
-    for (let i=-5;i<=5;i+=1.2) {
-      stripes(k,i,s*8,.56,2.1,WHITE);
-      stripes(k,s*8,i,2.1,.56,WHITE);
+    if (!night) {
+      stripes(k,s*6.4,0,.18,98,WHITE);
+      stripes(k,0,s*6.4,98,.18,WHITE);
+      for (let i=10;i<=46;i+=4.2) {
+        stripes(k,0,s*i,.15,2.4);
+        stripes(k,s*i,0,2.4,.15);
+      }
+      for (let i=-5;i<=5;i+=1.2) {
+        stripes(k,i,s*8,.56,2.1,WHITE);
+        stripes(k,s*8,i,2.1,.56,WHITE);
+      }
     }
     for (const t of SIDES) {
       for (const x of [14,27,40]) {
         for (const z of [14,29,43]) {
           if (z===29 && x===27) continue;
-          facade(k,x*s,z*t,9,9,2+Math.floor(rand()*5),[0xbca596,0xa7a7a1,0x707b91][Math.floor(rand()*3)],'cidade');
+          building(k,x*s,z*t,9,9,2+Math.floor(rand()*5),[0xbca596,0xa7a7a1,0x707b91][Math.floor(rand()*3)],'cidade');
         }
       }
-      box(s*7,3.5,t*20,.24,7,.24,STEEL,'steel');
-      box(s*5.5,7,t*20,3.2,.22,.2,STEEL,'steel',false);
-      box(s*4.4,6.86,t*20,1.3,.11,.43,0xfff0be,'light',false);
-      cable(k,[s*7,6.66,t*20],[0,5.82,t*20],.2,.037);
-      cable(k,[s*7,6.66,t*20],[s*7,5.34,0],.42,.04);
+      if (night) k.solid(s*7,t*20,.24,.24,7);
+      else {
+        box(s*7,3.5,t*20,.24,7,.24,STEEL,'steel');
+        box(s*5.5,7,t*20,3.2,.22,.2,STEEL,'steel',false);
+        box(s*4.4,6.86,t*20,1.3,.11,.43,0xfff0be,'light',false);
+        cable(k,[s*7,6.66,t*20],[0,5.82,t*20],.2,.037);
+        cable(k,[s*7,6.66,t*20],[s*7,5.34,0],.42,.04);
+      }
       crate(s*26,t*29,2.2);
       barrel(s*24,t*29,BLUE);
-      car(k,s*19,t*3,t===s ? RED : STEEL);
-      car(k,s*37,t*4,0xc0a37b);
+      vehicle(k,s*19,t*3,t===s ? RED : STEEL);
+      vehicle(k,s*37,t*4,0xc0a37b);
     }
-    car(k,s*4,s*25,0x287699);
-    car(k,-s*2,s*13,0x915142);
-    car(k,-s*4,s*39,0xbdbdba);
+    vehicle(k,s*4,s*25,0x287699);
+    vehicle(k,-s*2,s*13,0x915142);
+    vehicle(k,-s*4,s*39,0xbdbdba);
     barrel(-s*4,s*26,YELLOW);
     barrel(-s*5,s*26,RED);
     crate(-s*5,s*24,1.8);

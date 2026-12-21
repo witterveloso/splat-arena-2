@@ -37,7 +37,7 @@ export async function preloadLighting(renderer,id) {
     data.ready = reflection(renderer).catch(e=>console.warn('Reflexos em modo simples',e.message));
   }
   const key = hour(id);
-  if (id && !skies.has(key)) {
+  if (id && id!=='neon' && !skies.has(key)) {
     const item = {};
     skies.set(key,item);
     item.ready = new T.TextureLoader().loadAsync(file(key+'.webp')).then(map=>{

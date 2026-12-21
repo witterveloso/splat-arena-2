@@ -2,13 +2,19 @@
 
 Paintball 3D em primeira ou terceira pessoa. Você joga pela equipe azul contra seis bots. Vence quem fizer mais eliminações em três minutos. O jogo é local, sem multiplayer.
 
-![Partida em terceira pessoa no Porto de Contêineres](docs/tpp.webp)
+![Partida em terceira pessoa no Distrito Neon](celular/terceira-pessoa.jpg)
 
 ## Jogar
 
 [**Abrir o jogo**](https://witterveloso.github.io/splat-arena-2/) · [**Ver a prévia no celular**](https://witterveloso.github.io/splat-arena-2/celular/)
 
-No celular, deslize para percorrer as capturas ou toque para ampliar. Em **11 arenas**, selecione um campo para ver a imagem. Toque em **Jogar** para abrir o menu do jogo e vire o celular na horizontal para usar os controles de toque.
+No celular, deslize para percorrer as capturas ou toque para ampliar. Em **12 arenas**, selecione um campo para ver a imagem. Toque em **Jogar** para abrir o menu do jogo e vire o celular na horizontal para usar os controles de toque.
+
+### Distrito Neon
+
+[Entrar no Distrito Neon](https://witterveloso.github.io/splat-arena-2/?arena=neon) seleciona a nova arena mesmo se outra estiver salva. A primeira visita também começa com ela selecionada. As outras onze arenas mantêm a iluminação original.
+
+As poças refletem a avenida em tempo real com uma câmera espelhada. A chuva, as ondulações, a neblina e o reflexo das luzes nas superfícies são calculados no navegador. Nos perfis médio e alto, o reflexo inclui os atletas. Em dispositivos com suporte a HDR no WebGL, esses perfis também aplicam brilho difuso aos letreiros. O perfil baixo reduz o tamanho do reflexo, omite os atletas na passagem espelhada e reaproveita a imagem quando a câmera está parada.
 
 ### Executar localmente
 
@@ -20,7 +26,7 @@ python3 -m http.server 3000
 
 Acesse [localhost:3000](http://localhost:3000). Os módulos ES e o modelo GLB precisam de HTTP. A biblioteca Three.js, as fontes, as imagens e o modelo estão incluídos. Não há etapa de compilação. O fluxo existente em `.github/workflows/deploy-pages.yml` publica a raiz no GitHub Pages a cada envio para `main`.
 
-Em **Personagem**, arraste a prévia para girar o atleta e alterne entre **Corpo inteiro** e **Ver detalhes**. Escolha um dos oito personagens, uma das 11 arenas e a dificuldade. Em **Configurações** é possível ajustar qualidade, câmera, sensibilidade e som. O navegador guarda as preferências localmente quando o armazenamento está disponível.
+Em **Personagem**, arraste a prévia para girar o atleta e alterne entre **Corpo inteiro** e **Ver detalhes**. Escolha um dos oito personagens, uma das 12 arenas e a dificuldade. Em **Configurações** é possível ajustar qualidade, câmera, sensibilidade e som. O navegador guarda as preferências localmente quando o armazenamento está disponível.
 
 | Ação | Computador | Toque |
 | --- | --- | --- |
@@ -62,4 +68,4 @@ npx playwright install chromium
 node tests/browser.cjs
 ```
 
-O teste aceita `GAME_URL` e `CHROMIUM_PATH`. Verifica o acesso dos bots ao jogador nas 11 arenas, seleção e persistência, tiro, recarga, troca de câmera e pausa no Chromium em desktop e com toque emulado. O teste de navegação dá vida extra ao jogador parado e observa se os seis bots conseguem disparar em até 48 segundos simulados. A emulação não mede o desempenho em celulares físicos.
+O teste aceita `GAME_URL` e `CHROMIUM_PATH`. Verifica o acesso dos bots ao jogador nas 12 arenas, seleção e persistência, tiro, recarga, troca de câmera e pausa no Chromium em desktop e com toque emulado. O teste de navegação dá vida extra ao jogador parado e observa se os seis bots conseguem disparar em até 48 segundos simulados. A emulação não mede o desempenho em celulares físicos.

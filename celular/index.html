@@ -147,8 +147,8 @@ aside{position:relative}
 <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r=".9"/></svg>SPLAT<em>ARENA</em><small>2.0</small></div>
 <nav class="switch" aria-label="Galerias">
 <button id="screens" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1"/><path d="M3 18l5-5 4 4 5-7 5 6"/></svg>Capturas</button>
-<button id="arenas" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></svg>11 arenas</button>
-<a href="../" aria-label="Jogar Splat Arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Jogar</a></nav>
+<button id="arenas" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></svg>12 arenas</button>
+<a href="../?arena=neon" aria-label="Jogar Splat Arena"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Jogar</a></nav>
 </header>
 <main>
 <section aria-label="Imagem selecionada">
@@ -182,13 +182,14 @@ const $=id=>document.getElementById(id);
 const galleries = {
   screens: [
     ["No celular", "Deslize para trocar ou toque para ampliar", "celular-jogo.jpg"],
-    ["Primeira pessoa", "Porto de Contêineres", "primeira-pessoa.jpg"],
-    ["Terceira pessoa", "Bravo no Porto de Contêineres", "terceira-pessoa.jpg"],
+    ["Primeira pessoa", "Distrito Neon", "primeira-pessoa.jpg"],
+    ["Terceira pessoa", "Bravo no Distrito Neon", "terceira-pessoa.jpg"],
     ["Personagens", "Seleção dos oito atletas", "personagens.jpg"],
-    ["Escolha da arena", "Menu com os 11 campos", "arenas.jpg"],
+    ["Escolha da arena", "Menu com os 12 campos", "arenas.jpg"],
     ["Tela inicial", "Menu principal do Splat Arena 2.0", "menu.jpg"]
   ],
   arenas: [
+    ["Distrito Neon", "Avenida sob chuva e luzes da cidade", "../assets/maps/neon.webp"],
     ["Porto de Contêineres", "Guindastes e corredores de carga", "../assets/maps/porto.webp"],
     ["Floresta Tática", "Trilhas entre árvores e torres de madeira", "../assets/maps/floresta.webp"],
     ["Castelo", "Muralhas de pedra e torres de vigia", "../assets/maps/castelo.webp"],

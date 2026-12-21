@@ -3,6 +3,9 @@ import {createAthlete, updateAthlete, disposeAthlete, createMarker, updateMarker
 import {CHARACTERS} from './uniforms.js';
 import {buildArena} from './arenas.js';
 import {footShadows} from './contact.js';
+import {wetRoad} from './wet-road.js';
+import {glare} from './glare.js';
+import {streetLights,gearLights,nightUniform} from './storm.js';
 import {reflect} from './light.js';
 import {createPaint} from './paint.js';
 import {createSimulation} from './simulation.js';
@@ -131,7 +134,8 @@ export function match(renderer,options) {
   const low = options.quality==='low';
   renderer.shadowMap.enabled = !low;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(75,1,.055,260);
-  reflect(renderer,scene,options.arena==='galpao' ? .72 : .81);
+  const night = options.arena==='neon';
+  reflect(renderer,scene,night ? .15 : options.arena==='galpao' ? .72 : .81);
   const field = buildArena(options.arena,scene,low);
   const follow = followCamera(field.solids);
   const sim = createSimulation(field.solids,Number(options.difficulty));
@@ -147,13 +151,24 @@ export function match(renderer,options) {
   const hands = new T.Scene(), eye = new T.PerspectiveCamera(75,1,.008,5);
   const marker = createMarker(options.character);
   hands.add(marker);
-  studio(hands);
-  reflect(renderer,hands);
+  if(night) gearLights(hands);
+  else studio(hands);
+  reflect(renderer,hands,night ? .32 : 1);
+  if (night) for (const body of [athlete,...enemies]) {
+    body.userData.actor=true;
+    nightUniform(body);
+  }
+  const lamps=night ? streetLights(scene,low) : null;
+  const hdr=night && renderer.extensions.has('EXT_color_buffer_float');
+  const bloom=hdr && !low ? glare(renderer) : null;
+  const road=night ? wetRoad(renderer,scene,field,low,hdr) : null;
   function resize() {
-    const scale = {low:.85,medium:1,high:1.6}[options.quality];
+    const scale = {low:night ? 1 : .85,medium:1,high:1.6}[options.quality];
     const budget = low ? 800000 : 2750000;
     renderer.setPixelRatio(Math.min(devicePixelRatio,scale,Math.sqrt(budget/(innerWidth*innerHeight))));
     renderer.setSize(innerWidth,innerHeight,false);
+    bloom?.resize(renderer.domElement.width,renderer.domElement.height);
+    road?.resize(renderer.domElement.width,renderer.domElement.height);
     camera.aspect = eye.aspect = innerWidth/innerHeight;
     camera.updateProjectionMatrix();
     eye.updateProjectionMatrix();
@@ -178,6 +193,9 @@ export function match(renderer,options) {
     feet.update(athlete.visible);
     field.update(dt);
     paint.update(dt,sim.shots);
+    lamps?.(camera.position);
+    road?.draw(camera,dt);
+    bloom?.begin();
     renderer.render(scene,camera);
     if (player.alive && !athlete.visible) {
       updateMarker(marker,dt,{...player,aspect:eye.aspect});
@@ -186,8 +204,11 @@ export function match(renderer,options) {
       renderer.render(hands,eye);
       renderer.autoClear = true;
     }
+    bloom?.end();
   }
   function dispose() {
+    bloom?.dispose();
+    road?.dispose();
     field.dispose();
     paint.dispose();
     feet.dispose();

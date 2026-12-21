@@ -9,7 +9,7 @@ import {match,preview,makeRenderer} from './render.js';
 
 const $ = id => document.getElementById(id);
 const arenas = {
-  porto:'Porto de Contêineres', floresta:'Floresta Tática', castelo:'Castelo',
+  neon:'Distrito Neon', porto:'Porto de Contêineres', floresta:'Floresta Tática', castelo:'Castelo',
   baseaerea:'Base Aérea', oeste:'Vila do Oeste', arena:'Arena Speedball',
   galpao:'Galpão Industrial', favela:'Comunidade Urbana', ferro:'Pátio Ferroviário',
   cidade:'Cidade Abandonada', apocalipse:'Zona Zero',
@@ -17,7 +17,7 @@ const arenas = {
 const levels = new Map([['0.65','Fácil'],['1','Normal'],['1.4','Difícil']]);
 const mobile = matchMedia('(pointer:coarse)').matches;
 const options = {
-  character:'bravo', arena:'porto', difficulty:'1', view:'first',
+  character:'bravo', arena:'neon', difficulty:'1', view:'first',
   quality:mobile?'low':'high', sensitivity:100, music:true,
 };
 const storage = 'splat-arena-2-options';
@@ -31,6 +31,14 @@ try {
     if (Number.isFinite(saved.sensitivity)) options.sensitivity = saved.sensitivity;
   }
 } catch {} // O modo privado pode desativar o armazenamento.
+// Um link direto permite conhecer a nova arena mesmo com outra arena salva.
+const linkedArena = new URLSearchParams(location.search).get('arena');
+if (Object.hasOwn(arenas,linkedArena)) {
+  options.arena=linkedArena;
+  const url=new URL(location.href);
+  url.searchParams.delete('arena');
+  history.replaceState(null,'',url);
+}
 function refresh() {
   $('who').textContent = CHARACTERS[options.character].name;
   $('where').textContent = arenas[options.arena];

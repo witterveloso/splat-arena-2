@@ -253,6 +253,7 @@ export function createKit(group,low,seed) {
         metalness:key==='steel' ? .23 : .025,
         roughness: ['glass','fabric'].includes(key) ? .24 : .77
       });
+    if (key==='light' && group.name==='arena-neon') mat.color.multiplyScalar(1.6);
     if (key==='stencil') mat.alphaTest = .45;
     if (key==='splash' || key==='streaks') {
       mat.alphaTest = .4;
@@ -434,6 +435,7 @@ export function createKit(group,low,seed) {
       ]) geo.setAttribute(name,new THREE.Float32BufferAttribute(values,size));
       geo.setIndex(b.indices);
       const mesh = new THREE.Mesh(geo,b.mat);
+      mesh.name = key;
       const decal = ['splash','streaks','stencil'].includes(key) || key.startsWith('sign');
       mesh.castShadow = !low && !decal && key!=='light';
       mesh.receiveShadow = !low;

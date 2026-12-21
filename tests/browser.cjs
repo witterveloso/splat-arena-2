@@ -22,18 +22,19 @@ async function test(browser, mobile) {
     await page.waitForSelector('#viewer');
     await press('#exit');
     await press('#arenas');
-    assert.equal(await page.locator('.thumb').count(),11);
+    assert.equal(await page.locator('.thumb').count(),12);
     await page.locator('.thumb img').evaluateAll(images=>Promise.all(images.map(img=>{
       img.loading = 'eager';
       return img.decode();
     })));
-    await Promise.all([page.waitForURL(root.href), press('a[aria-label="Jogar Splat Arena"]')]);
+    await Promise.all([page.waitForURL(destination=>destination.pathname===root.pathname), press('a[aria-label="Jogar Splat Arena"]')]);
   } else {
     await page.goto(url);
   }
   await page.waitForSelector('#players button',{state:'attached'});
   const names = await page.locator('#arenas button').evaluateAll(els=>els.map(el=>el.dataset.key));
-  assert.equal(names.length,11);
+  assert.equal(names.length,12);
+  assert.equal(await page.locator('#where').textContent(),'Distrito Neon');
   assert.equal(await page.locator('#players button').count(),8);
   if (!mobile) {
     // As miniaturas são capturas da cena. Verifica também a geometria de cada campo.
@@ -63,11 +64,11 @@ async function test(browser, mobile) {
   assert.equal(await page.locator('#zoom').textContent(),'Ver detalhes');
   await press('#choose');
   await press('#arena');
-  await press('[data-key=arena]');
+  await press(mobile?'[data-key=neon]':'[data-key=arena]');
   await press('#difficulty');
   await press('[data-key="0.65"]');
   await page.reload();
-  for (const [id,expected] of [['who','Luna'],['where','Arena Speedball'],['how','Fácil']]) {
+  for (const [id,expected] of [['who','Luna'],['where',mobile?'Distrito Neon':'Arena Speedball'],['how','Fácil']]) {
     assert.equal(await page.locator('#'+id).textContent(),expected);
   }
   await press('#start');
@@ -91,7 +92,7 @@ async function test(browser, mobile) {
   await press('#quit');
   await page.waitForSelector('#menu');
   assert.deepEqual(errors,[]);
-  console.log(mobile?'Toque OK':'Desktop e navegação nas 11 arenas OK');
+  console.log(mobile?'Toque OK':'Desktop e navegação nas 12 arenas OK');
   await page.close();
 }
 
