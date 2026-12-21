@@ -28,6 +28,7 @@ const byArena = {
   galpao: ['floor','wood','rust'],
   favela: ['concrete','brick','plaster','fabric','wood'],
   ferro: ['rock','wood','rust'],
+  neon: ['asphalt','wood'],
   cidade: ['asphalt','plaster','wood'],
   apocalipse: ['asphalt','wood','rust']
 };

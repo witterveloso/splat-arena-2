@@ -14,7 +14,7 @@ export function buildOutdoor(id, kit) {
 
 // A mesma folhagem recortada é distribuída nos planos dos galhos, em várias
 // inclinações. Recorte alfa mantém a profundidade dos tiros e das sombras.
-function vegetation({group, low}, tree = false) {
+export function vegetation({group, low}, tree = false) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
   const n = tree ? 512 : 256, random = rng(723);
   canvas.width = canvas.height = n;
@@ -81,6 +81,7 @@ function vegetation({group, low}, tree = false) {
       foliage.castShadow = !low && tree;
       foliage.receiveShadow = !low;
       group.add(foliage);
+      return foliage;
     }
   };
 }
